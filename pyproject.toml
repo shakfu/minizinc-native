@@ -21,6 +21,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.urls]
+Repository = "https://github.com/shakfu/minizinc-native"
+Issues = "https://github.com/shakfu/minizinc-native/issues"
+Changelog = "https://github.com/shakfu/minizinc-native/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 # Same extra as minizinc-python: DZN parsing in minizinc.dzn.
 dzn = ["lark-parser>=0.12.0"]

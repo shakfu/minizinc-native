@@ -1,0 +1,110 @@
+# Diagnoses Gecode returning wrong results on Windows (TODO.md). Manual only.
+#   gecode-standalone: upstream Gecode alone, Release (/O2) and Debug (/Od).
+#   package: Gecode as built by this project's CMakeLists.txt.
+# Fixtures in .github/windows-debug were compiled and solved on macOS.
+name: Windows debug
+
+on:
+  workflow_dispatch:
+
+env:
+  # Must match MZN_GECODE_VERSION and URL_HASH in CMakeLists.txt.
+  GECODE_VERSION: 6.6.0
+  GECODE_SHA256: de6441af2495aeb2b48766caaf51858ece69acf73cab3c39a96341f5b816a564
+
+jobs:
+  gecode-standalone:
+    name: Gecode standalone (${{ matrix.config }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Release, Debug]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Fetch Gecode
+        run: |
+          curl -fsSL -o gecode.tar.gz \
+            https://github.com/Gecode/gecode/archive/refs/tags/release-"$GECODE_VERSION".tar.gz
+          echo "$GECODE_SHA256  gecode.tar.gz" | sha256sum -c
+          tar -xzf gecode.tar.gz
+
+      - name: Configure
+        # Same options as CMakeLists.txt, plus the test harness.
+        run: >
+          cmake -S "gecode-release-$GECODE_VERSION" -B gb
+          -DBUILD_TESTING=ON
+          -DGECODE_BUILD_SHARED=OFF -DGECODE_BUILD_STATIC=ON
+          -DGECODE_ENABLE_QT=OFF -DGECODE_ENABLE_MPFR=OFF
+          -DGECODE_ENABLE_CPPROFILER=OFF -DGECODE_ENABLE_EXAMPLES=OFF
+
+      - name: Build
+        run: cmake --build gb --config ${{ matrix.config }} --target gecode-test fzn-gecode --parallel 4
+
+      - name: Fixtures
+        run: .github/windows-debug/check-fzn.sh "$(find gb -name fzn-gecode.exe | head -1)"
+
+      - name: Gecode test suite
+        if: always()
+        # Arguments of Gecode's own "check" target.
+        run: |
+          "$(find gb -name gecode-test.exe | head -1)" \
+            -iter 2 -threads 0 -fixprob 1 -tag check 2>&1 | tee gecode-test.log
+          exit "${PIPESTATUS[0]}"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gecode-standalone-${{ matrix.config }}
+          path: gecode-test.log
+
+  package:
+    name: Package build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.0.1
+
+      - name: Build and install
+        run: |
+          uv venv -p 3.12
+          uv pip install -v .
+          echo "PY=$PWD/.venv/Scripts/python.exe" >> "$GITHUB_ENV"
+
+      - name: Locate fzn-gecode
+        run: |
+          "$PY" -I -c "import minizinc_native as m, pathlib; print(pathlib.Path(m.__file__).parent / 'bin' / 'fzn-gecode.exe')" \
+            > fzn-path.txt
+          cat fzn-path.txt
+
+      - name: Fixtures
+        run: .github/windows-debug/check-fzn.sh "$(cat fzn-path.txt)"
+
+      - name: Compile models on Windows
+        # A difference from the macOS .fzn points at the compiler or mznlib.
+        if: always()
+        run: |
+          mkdir -p win-fzn
+          status=0
+          for m in .github/windows-debug/*.mzn; do
+            name=$(basename "$m" .mzn)
+            "$PY" -I -c "import sys, minizinc_native as mz; code, out, err = mz.run(['-c', '--solver', 'gecode', '--output-fzn-to-stdout', '--no-output-ozn'], open(sys.argv[1]).read()); sys.stdout.write(out); sys.stderr.write(err); sys.exit(code)" \
+              "$m" > "win-fzn/$name.fzn"
+            echo "== $name"
+            diff --strip-trailing-cr ".github/windows-debug/$name.fzn" "win-fzn/$name.fzn" && echo "same" || status=1
+          done
+          exit $status
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: package-win-fzn
+          path: win-fzn/

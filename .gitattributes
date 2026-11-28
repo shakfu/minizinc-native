@@ -1,0 +1,2 @@
+# Windows checkouts convert to CRLF, which breaks bash scripts run in CI.
+.github/windows-debug/* text eol=lf

@@ -67,7 +67,7 @@ jobs:
           # No Windows: the MSVC build of Gecode is broken (TODO.md).
         python:
           # One abi3 wheel, built on 3.12 and tested on each listed version.
-          - { id: abi3, build: "cp312-* cp313-* cp314-*" }
+          - { id: abi3, build: "cp312-* cp313-* cp314-* cp315-*" }
     steps:
       - uses: actions/checkout@v7
 

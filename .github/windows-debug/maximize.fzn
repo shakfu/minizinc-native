@@ -1,0 +1,7 @@
+array [1..2] of int: X_INTRODUCED_1_ = [1,1];
+var 1..10: x:: output_var;
+var 1..10: y:: output_var;
+var 1..100: X_INTRODUCED_0_:: is_defined_var;
+constraint int_lin_eq(X_INTRODUCED_1_,[x,y],12);
+constraint int_times(x,y,X_INTRODUCED_0_):: ctx_pos:: defines_var(X_INTRODUCED_0_);
+solve  maximize X_INTRODUCED_0_;
