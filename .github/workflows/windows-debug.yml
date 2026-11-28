@@ -1,7 +1,9 @@
 # Diagnoses Gecode returning wrong results on Windows (TODO.md). Manual only.
-#   gecode-standalone: upstream Gecode alone, Release (/O2) and Debug (/Od).
+#   gecode-standalone: upstream Gecode alone. MSVC /O2, /O1 and /Od; clang-cl /O2.
+#     clang-cl passing points at an MSVC miscompile; failing, at UB in Gecode.
 #   package: Gecode as built by this project's CMakeLists.txt.
 # Fixtures in .github/windows-debug were compiled and solved on macOS.
+# Run 46118687236: MSVC /O2 fails, /Od passes.
 name: Windows debug
 
 on:
@@ -14,12 +16,17 @@ env:
 
 jobs:
   gecode-standalone:
-    name: Gecode standalone (${{ matrix.config }})
+    name: Gecode standalone (${{ matrix.name }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        config: [Release, Debug]
+        # Flags use "-" not "/": Git Bash rewrites "=/x" arguments as paths.
+        include:
+          - { name: msvc-O2, config: Release }
+          - { name: msvc-O1, config: Release, release_flags: "-O1 -Ob2 -DNDEBUG" }
+          - { name: msvc-Od, config: Debug }
+          - { name: clang-cl-O2, config: Release, toolset: ClangCL }
     defaults:
       run:
         shell: bash
@@ -35,12 +42,19 @@ jobs:
 
       - name: Configure
         # Same options as CMakeLists.txt, plus the test harness.
-        run: >
-          cmake -S "gecode-release-$GECODE_VERSION" -B gb
-          -DBUILD_TESTING=ON
-          -DGECODE_BUILD_SHARED=OFF -DGECODE_BUILD_STATIC=ON
-          -DGECODE_ENABLE_QT=OFF -DGECODE_ENABLE_MPFR=OFF
-          -DGECODE_ENABLE_CPPROFILER=OFF -DGECODE_ENABLE_EXAMPLES=OFF
+        env:
+          TOOLSET: ${{ matrix.toolset }}
+          RELEASE_FLAGS: ${{ matrix.release_flags }}
+        run: |
+          extra=()
+          [ -n "$TOOLSET" ] && extra+=(-T "$TOOLSET")
+          [ -n "$RELEASE_FLAGS" ] && extra+=("-DCMAKE_CXX_FLAGS_RELEASE=$RELEASE_FLAGS" "-DCMAKE_C_FLAGS_RELEASE=$RELEASE_FLAGS")
+          cmake -S "gecode-release-$GECODE_VERSION" -B gb "${extra[@]}" \
+            -DBUILD_TESTING=ON \
+            -DGECODE_BUILD_SHARED=OFF -DGECODE_BUILD_STATIC=ON \
+            -DGECODE_ENABLE_QT=OFF -DGECODE_ENABLE_MPFR=OFF \
+            -DGECODE_ENABLE_CPPROFILER=OFF -DGECODE_ENABLE_EXAMPLES=OFF
+          grep -E "CMAKE_CXX_COMPILER:|CMAKE_CXX_FLAGS_RELEASE:" gb/CMakeCache.txt
 
       - name: Build
         run: cmake --build gb --config ${{ matrix.config }} --target gecode-test fzn-gecode --parallel 4
@@ -50,16 +64,19 @@ jobs:
 
       - name: Gecode test suite
         if: always()
-        # Arguments of Gecode's own "check" target.
+        # Arguments of Gecode's own "check" target, but run every test.
         run: |
           "$(find gb -name gecode-test.exe | head -1)" \
-            -iter 2 -threads 0 -fixprob 1 -tag check 2>&1 | tee gecode-test.log
-          exit "${PIPESTATUS[0]}"
+            -iter 2 -threads 0 -fixprob 1 -tag check -stop false 2>&1 | tee gecode-test.log
+          status=${PIPESTATUS[0]}
+          echo "== failed tests"
+          grep -E ' -$' gecode-test.log | sed 's/ -$//' | awk -F:: '{print $1"::"$2"::"$3}' | sort | uniq -c || true
+          exit "$status"
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: gecode-standalone-${{ matrix.config }}
+          name: gecode-standalone-${{ matrix.name }}
           path: gecode-test.log
 
   package:
@@ -99,7 +116,7 @@ jobs:
             "$PY" -I -c "import sys, pyminizinc as mz; code, out, err = mz.run(['-c', '--solver', 'gecode', '--output-fzn-to-stdout', '--no-output-ozn'], open(sys.argv[1]).read()); sys.stdout.write(out); sys.stderr.write(err); sys.exit(code)" \
               "$m" > "win-fzn/$name.fzn"
             echo "== $name"
-            diff --strip-trailing-cr ".github/windows-debug/$name.fzn" "win-fzn/$name.fzn" && echo "same" || status=1
+            "$PY" -I .github/windows-debug/fzn-diff.py ".github/windows-debug/$name.fzn" "win-fzn/$name.fzn" || status=1
           done
           exit $status
 
