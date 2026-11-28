@@ -48,7 +48,8 @@ cmake_path(RELATIVE_PATH PKG_BIN_DIR BASE_DIRECTORY ${PKG_SOLVER_DIR}
 
 set(GECODE_VERSION ${MZN_GECODE_VERSION})
 set(GECODE_MSC_MZNLIB_FROM_SOLVERDIR "../gecode")
-set(GECODE_MSC_EXECUTABLE_FROM_SOLVERDIR "${BIN_FROM_SOLVERDIR}/fzn-gecode${CMAKE_EXECUTABLE_SUFFIX}")
+# No .exe in .msc paths: on Windows MiniZinc tries each PATHEXT suffix.
+set(GECODE_MSC_EXECUTABLE_FROM_SOLVERDIR "${BIN_FROM_SOLVERDIR}/fzn-gecode")
 set(GECODE_MSC_STD_FLAGS [["-a", "-f", "-n", "-p", "-r", "-s", "-t"]])
 configure_file(${gecode_SOURCE_DIR}/tools/flatzinc/gecode.msc.in
                ${CMAKE_CURRENT_BINARY_DIR}/gecode.msc @ONLY)
@@ -117,7 +118,7 @@ string(REPLACE "." ";" chuffed_version_parts ${MZN_CHUFFED_VERSION})
 list(GET chuffed_version_parts 0 chuffed_VERSION_MAJOR)
 list(GET chuffed_version_parts 1 chuffed_VERSION_MINOR)
 list(GET chuffed_version_parts 2 chuffed_VERSION_PATCH)
-set(REL_INSTALL_BINARY "${BIN_FROM_SOLVERDIR}/fzn-chuffed${CMAKE_EXECUTABLE_SUFFIX}")
+set(REL_INSTALL_BINARY "${BIN_FROM_SOLVERDIR}/fzn-chuffed")
 configure_file(${chuffed_SOURCE_DIR}/chuffed.msc.in ${CMAKE_CURRENT_BINARY_DIR}/chuffed.msc)
 
 # --- extension ---------------------------------------------------------------

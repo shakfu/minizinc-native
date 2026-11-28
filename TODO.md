@@ -6,8 +6,6 @@
 
 - [ ] Windows: the MSVC build of Gecode reports satisfiable models as `UNSATISFIABLE`, in both `fzn-gecode` and the linked presolver/checker. Chuffed is unaffected. Wheels are disabled in `build-publish.yml` until fixed.
 
-- [ ] Windows: the `.msc` executables end in `.exe`, which fails `tests/compat/test_solver.py` (`endswith("fzn-gecode")`). Drop `CMAKE_EXECUTABLE_SUFFIX` (MiniZinc appends `PATHEXT`) or adjust the test.
-
 - [ ] Windows: wire `CancelToken` to libminizinc's console-control-event stop, so `terminate()` also stops a running solver.
 
 - [ ] Offer the two libminizinc patches (`docs/dev/libminizinc-patches.md`) upstream.
