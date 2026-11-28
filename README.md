@@ -2,6 +2,12 @@
 
 [MiniZinc](https://www.minizinc.org) 2.11 for Python, with the compiler linked in-process via nanobind. The API is [minizinc-python](https://github.com/MiniZinc/minizinc-python)'s: existing code runs unchanged after switching the import, and no `minizinc` installation is needed. The wheel ships the standard library and the Gecode 6.6 and Chuffed 0.14 solvers.
 
+```sh
+pip install pyminizinc   # or: uv add pyminizinc
+```
+
+Wheels are built for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64), for Python 3.12+.
+
 ```python
 import pyminizinc as minizinc
 
@@ -16,8 +22,6 @@ result.objective          # 14
 ```
 
 The package is imported as `pyminizinc`, so it can be installed next to minizinc-python (`import minizinc`). Importing it as `minizinc` keeps existing code unchanged.
-
-Wheels are built for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64).
 
 See the [minizinc-python documentation](https://python.minizinc.dev/) for `Model`, `Instance`, `Solver`, `solve_async`, `solutions`, `analyse`, `flat` and the rest.
 

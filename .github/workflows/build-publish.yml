@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, master]
     tags:
-      - "v*"
+      - '[0-9]+.[0-9]+.[0-9]+*'  # bare semver, as cyllama
   pull_request:
     branches: [main, master]
   workflow_dispatch:
@@ -36,7 +36,7 @@ env:
   CIBW_ENVIRONMENT_WINDOWS: CMAKE_BUILD_PARALLEL_LEVEL=4 CMAKE_ARGS="-T ClangCL"
 
 jobs:
-  # Tag v<X> must name pyproject.toml's version, or the release ships wheels
+  # Tag <X> must equal pyproject.toml's version, or the release ships wheels
   # of another version. Fails before the builds start; no-op off tags.
   verify-tag:
     name: Verify release tag
@@ -49,7 +49,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
-          if [ "$TAG" != "v$version" ]; then
+          if [ "$TAG" != "$version" ]; then
             echo "::error::tag $TAG does not match pyproject.toml version $version"
             exit 1
           fi
@@ -134,7 +134,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Pushing tag v<X> creates the GitHub release, with CHANGELOG.md's `## [<X>]`
+  # Pushing tag <X> creates the GitHub release, with CHANGELOG.md's `## [<X>]`
   # section as its notes and all-dist as its assets. A re-run updates both.
   publish-release:
     name: Publish GitHub release
@@ -158,7 +158,7 @@ jobs:
         # Exit 2: no section for the version or Unreleased. Fall back to
         # GitHub's generated notes rather than fail the release.
         run: |
-          python3 scripts/release_notes.py "${TAG#v}" --output release-notes.md ||
+          python3 scripts/release_notes.py "$TAG" --output release-notes.md ||
             echo "::warning::no CHANGELOG section for $TAG; using generated notes"
 
       - name: Create or update release
@@ -170,7 +170,7 @@ jobs:
             [ -f release-notes.md ] && gh release edit "$TAG" --notes-file release-notes.md
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --verify-tag --title "pyminizinc ${TAG#v}" "${notes[@]}"
+            gh release create "$TAG" dist/* --verify-tag --title "pyminizinc $TAG" "${notes[@]}"
           fi
 
   # The only publishing job: dispatch with `publish` ticked, on a tag ref
