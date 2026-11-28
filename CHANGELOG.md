@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Chuffed 0.14.0 ships as a static `fzn-chuffed`, with its `.msc` and MiniZinc library, the same way as Gecode. It runs only as a child process: linking it into libminizinc would bring in process-global solver state and `exit()` on root failure. Its CMake does not work as a subproject, so it builds with `ExternalProject`.
+
+- The public API is now minizinc-python's (`Model`, `Instance`, `Solver`, `Result`, `Status`, errors, `solve_async`, `solutions`, `analyse`, `flat`, helpers), on a new `InProcessDriver`. The upstream modules are adopted unchanged from commit `09b41f0`, and only the driver is replaced. The alternative, reimplementing the API, would drift from upstream. Upstream's test suite runs as `tests/compat`. Provenance and sync steps: `docs/dev/minizinc-python.md`. This replaces the earlier `solve()`/`solvers()`/`Result`/`Solution` API.
+
+- `CancelToken` for `_core.run`. It stops compilation, through `Flattener::cancel`, and stops a running solver process, through libminizinc's own SIGTERM path. `terminate()` on the in-process process, and so breaking out of `solutions()`, now stops the run.
+
+- Gecode is linked into libminizinc as well, through a CMake config shim. This enables solution checkers and the `-O3`+ presolver.
+
+- libminizinc 2.11.0 is statically linked into `minizinc_native._core`, and its standard library ships in the wheel. `run(args, model)` gives the `minizinc` command line in-process. `solve()` returns a `Result` parsed from `--json-stream`, and `solvers()` lists solver configurations. In-process linking was chosen over the subprocess approach of minizinc-python so that no `minizinc` install is needed.
+
+- Solver backends are not linked in. Linked backends would tie the wheel to host libraries. FlatZinc solvers are found through `.msc` files. MIP solvers load as plugins at first use.
+
+- Gecode 6.6.0 ships in the wheel as a static `fzn-gecode`, with its `.msc` and MiniZinc library, and is the default solver. A child process was chosen over linking. libminizinc's linked Gecode is an internal presolver with four flags and no interrupt support. Linked Chuffed keeps process-global state and calls `exit()` on root failure. MPFR is left out to avoid an LGPL dependency, so float trig, exp and log constraints are rejected. An optional MPFR build is designed but deferred (`docs/dev/mpfr-gecode.md`).
+
+### Changed
+
+- Renamed the distribution to `minizinc-native` and the package to `minizinc_native`. It no longer collides with minizinc-python's `minizinc` package, so both can be installed. Code and examples use `import minizinc_native as minizinc`, which keeps minizinc-python code unchanged apart from the import line.
+
+- CI wheel builds run as one parallel job per platform and Python group, with native arm64 Linux runners instead of QEMU. Python 3.12+ shares one stable-ABI (abi3) wheel. Each build compiles the Python-independent libminizinc and Gecode, so serial per-version builds repeated that work. The duplicate `ci.yml` build matrix is removed; `build-publish.yml` now also runs on pushes to main.
+
+### Fixed
+
+- Importing the package set `MZN_STDLIB_DIR` for the whole process, so every `minizinc` subprocess used this package's stdlib, including minizinc-python's driver for another MiniZinc version. The stdlib is now set through a libminizinc override that does not reach child processes.
+
+- Unbounded recursion in a model segfaulted the interpreter. The CLI catches this with a process-wide SIGSEGV handler that cannot be used in-process. A thread-local stack guard in libminizinc (`docs/dev/libminizinc-patches.md`) now raises a MiniZinc error instead.
+
+- Ctrl-C during a solve on a non-main thread did nothing until the solver produced output. The signal reached libminizinc's handler on another thread while the run thread stayed blocked in `select()`. A per-run watcher now wakes it.
+
+- The abi3 wheel shipped a version-specific `_core.cpython-3XX` extension. nanobind's `STABLE_ABI` needs `Development.SABIModule` from `find_package(Python)`, and silently falls back without it.
+
+- `make build` passed `--reinstall-package minizinc`, but the distribution is `minizinc-py`. uv therefore reused a stale cached wheel.
+
+## [0.1.0]
+
+### Added
+
+- Chuffed 0.14.0 ships as a static `fzn-chuffed`, with its `.msc` and MiniZinc library, the same way as Gecode. It runs only as a child process: linking it into libminizinc would bring in process-global solver state and `exit()` on root failure. Its CMake does not work as a subproject, so it builds with `ExternalProject`.
+
+- Initial project structure
+
+- Core module with example functions
+
+- Test suite with pytest
+
+- Build system using scikit-build-core

@@ -1,0 +1,98 @@
+--- a/include/minizinc/utils.hh
++++ b/include/minizinc/utils.hh
+@@ -18,6 +18,7 @@
+ #include <cerrno>
+ #include <chrono>
+ #include <cmath>
++#include <cstdint>
+ #include <cstring>
+ #include <ctime>
+ #include <iomanip>
+@@ -173,6 +174,11 @@
+ 
+ class Env;
+ 
++/// Lowest stack address flattening may reach on this thread before it throws
++/// a stack overflow Error, or 0 for no check (the default). For embedders that
++/// cannot install the process-wide OverflowHandler.
++extern thread_local std::uintptr_t stack_limit;
++
+ class OverflowHandler {
+ private:
+   OverflowHandler();
+--- a/lib/utils.cpp
++++ b/lib/utils.cpp
+@@ -92,6 +92,7 @@
+ OverflowHandler::OverflowHandler() {}
+ 
+ std::unique_ptr<OverflowHandler::OverflowInfo> OverflowHandler::_ofi;
++thread_local std::uintptr_t stack_limit = 0;
+ 
+ namespace {
+ void itoa_async_safe(unsigned int v, char* buf) {
+--- a/lib/flatten.cpp
++++ b/lib/flatten.cpp
+@@ -2329,6 +2329,12 @@
+   assert(Expression::type(e).bt() != Type::BT_UNKNOWN);
+ 
+   env0.checkCancel();
++  if (stack_limit != 0) {
++    char probe;
++    if (reinterpret_cast<std::uintptr_t>(&probe) < stack_limit) {
++      throw Error("stack overflow: check for deep or infinite recursion in the model");
++    }
++  }
+ 
+   // Single type dispatch on the expression kind (avoids two separate isa<>
+   // checks, each of which repeats the unboxed-value tests, on every step).
+--- a/include/minizinc/solver.hh
++++ b/include/minizinc/solver.hh
+@@ -189,6 +189,8 @@
+     return _siOpt;
+   }
+   bool getFlagVerbose() const { return flagVerbose; /*getFlt()->getFlagVerbose();*/ }
++  /// The flattener, e.g. to cancel() it from another thread
++  Flattener& flattener() { return _flt; }
+   /// Give up the Env of the flattener without destroying it (the caller now owns it)
+   Env* releaseEnv() { return _flt.releaseEnv(); }
+   void printUsage(std::ostream& os);
+--- a/include/minizinc/file_utils.hh
++++ b/include/minizinc/file_utils.hh
+@@ -62,6 +62,10 @@
+ bool is_absolute(std::string_view path);
+ /// Return share/minizinc directory if present anywhere above the executable
+ std::string share_directory();
++/// Make share_directory() return \a dir unless MZN_STDLIB_DIR is set. For
++/// embedders whose executable is not next to the standard library. Call
++/// before any solver runs; not thread-safe against concurrent runs.
++void set_share_directory(const std::string& dir);
+ /// Return the contents of \a filename, decoding base64-encoded deflate data
+ /// when the file starts with "@". Throws errno if the file cannot be read.
+ std::string read_file_contents(const std::string& filename);
+--- a/lib/file_utils.cpp
++++ b/lib/file_utils.cpp
+@@ -257,12 +257,24 @@
+     }
+   }
+   return "";
++}
++
++namespace {
++std::string& share_directory_override() {
++  static std::string dir;
++  return dir;
+ }
++}  // namespace
++
++void set_share_directory(const std::string& dir) { share_directory_override() = dir; }
+ 
+ std::string share_directory() {
+   if (auto stdlibDir = get_env("MZN_STDLIB_DIR")) {
+     return *stdlibDir;
+   }
++  if (!share_directory_override().empty()) {
++    return share_directory_override();
++  }
+   // NOLINTNEXTLINE(readability-redundant-string-init)
+   std::string static_stdlib_dir(MZN_STATIC_STDLIB_DIR);
+   if (FileUtils::file_exists(static_stdlib_dir + "/std/stdlib.mzn")) {
