@@ -1,9 +1,10 @@
 # Diagnoses Gecode returning wrong results on Windows (TODO.md). Manual only.
-#   gecode-standalone: upstream Gecode alone. MSVC /O2, /O1 and /Od; clang-cl /O2.
-#     clang-cl passing points at an MSVC miscompile; failing, at UB in Gecode.
-#   package: Gecode as built by this project's CMakeLists.txt.
+#   gecode-standalone: upstream Gecode alone. MSVC /O2, /O1 and /Od; clang-cl /O2;
+#     MSVC /O2 on windows-2022 (older toolset) to test for a regression.
+#   package: this project built with MSVC and with clang-cl, plus its test suite.
 # Fixtures in .github/windows-debug were compiled and solved on macOS.
 # Run 46118687236: MSVC /O2 fails, /Od passes.
+# Run 46121382218 (MSVC 14.52): /O2 and /O1 fail and segfault gecode-test; clang-cl passes.
 name: Windows debug
 
 on:
@@ -17,7 +18,7 @@ env:
 jobs:
   gecode-standalone:
     name: Gecode standalone (${{ matrix.name }})
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os || 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +28,7 @@ jobs:
           - { name: msvc-O1, config: Release, release_flags: "-O1 -Ob2 -DNDEBUG" }
           - { name: msvc-Od, config: Debug }
           - { name: clang-cl-O2, config: Release, toolset: ClangCL }
+          - { name: msvc2022-O2, config: Release, os: windows-2022 }
     defaults:
       run:
         shell: bash
@@ -65,7 +67,9 @@ jobs:
       - name: Gecode test suite
         if: always()
         # Arguments of Gecode's own "check" target, but run every test.
+        # set +e: a crash must not skip the summary.
         run: |
+          set +e
           "$(find gb -name gecode-test.exe | head -1)" \
             -iter 2 -threads 0 -fixprob 1 -tag check -stop false 2>&1 | tee gecode-test.log
           status=${PIPESTATUS[0]}
@@ -80,8 +84,14 @@ jobs:
           path: gecode-test.log
 
   package:
-    name: Package build
+    name: Package build (${{ matrix.name }})
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: msvc }
+          - { name: clang-cl, cmake_args: "-T ClangCL" }
     defaults:
       run:
         shell: bash
@@ -91,9 +101,14 @@ jobs:
       - uses: astral-sh/setup-uv@v10.0.1
 
       - name: Build and install
+        id: build
+        env:
+          # Read by scikit-build-core; ExternalProject builds inherit the toolset.
+          CMAKE_ARGS: ${{ matrix.cmake_args }}
         run: |
           uv venv -p 3.12
-          uv pip install -v .
+          uv pip install -v . 2>&1 | tee build.log
+          grep -E "compiler identification" build.log | sort | uniq -c
           echo "PY=$PWD/.venv/Scripts/python.exe" >> "$GITHUB_ENV"
 
       - name: Locate fzn-gecode
@@ -120,8 +135,16 @@ jobs:
           done
           exit $status
 
+      - name: Test suite
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          uv pip install pytest
+          "$PY" -m pytest tests -ra
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: package-win-fzn
-          path: win-fzn/
+          name: package-${{ matrix.name }}
+          path: |
+            win-fzn/
+            build.log
