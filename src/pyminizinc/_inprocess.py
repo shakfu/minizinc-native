@@ -18,13 +18,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from minizinc_native import _core
-from minizinc_native.driver import Driver
-from minizinc_native.error import parse_error
-from minizinc_native.json import decode_json_stream
+from pyminizinc import _core
+from pyminizinc.driver import Driver
+from pyminizinc.error import parse_error
+from pyminizinc.json import decode_json_stream
 
 if TYPE_CHECKING:
-    from minizinc_native.solver import Solver
+    from pyminizinc.solver import Solver
 
 logger = logging.getLogger("minizinc")
 
@@ -33,7 +33,7 @@ _live: weakref.WeakSet[_InProcessProcess] = weakref.WeakSet()
 
 
 class InProcessDriver(Driver):
-    """Runs the MiniZinc driver code linked into `minizinc_native._core`.
+    """Runs the MiniZinc driver code linked into `pyminizinc._core`.
 
     `executable` is the path of that extension module. Runs are serialised:
     concurrent solves queue rather than run in parallel.

@@ -4,10 +4,10 @@
 
 import pytest
 
-from minizinc_native.model import UnknownExpression
+from pyminizinc.model import UnknownExpression
 
 lark = pytest.importorskip("lark")
-from minizinc_native.dzn import parse_dzn  # noqa: E402
+from pyminizinc.dzn import parse_dzn  # noqa: E402
 
 
 def test_dzn_empty():

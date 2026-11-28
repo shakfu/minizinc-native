@@ -1,9 +1,9 @@
-# minizinc-native
+# pyminizinc
 
 [MiniZinc](https://www.minizinc.org) 2.11 for Python, with the compiler linked in-process via nanobind. The API is [minizinc-python](https://github.com/MiniZinc/minizinc-python)'s: existing code runs unchanged after switching the import, and no `minizinc` installation is needed. The wheel ships the standard library and the Gecode 6.6 and Chuffed 0.14 solvers.
 
 ```python
-import minizinc_native as minizinc
+import pyminizinc as minizinc
 
 model = minizinc.Model()
 model.add_string("set of int: S; var S: x; var S: y; constraint x < y; solve maximize x + y;")
@@ -15,7 +15,7 @@ result["x"], result["y"]  # (5, 9)
 result.objective          # 14
 ```
 
-The package is imported as `minizinc_native`, so it can be installed next to minizinc-python (`import minizinc`). Importing it as `minizinc` keeps existing code unchanged.
+The package is imported as `pyminizinc`, so it can be installed next to minizinc-python (`import minizinc`). Importing it as `minizinc` keeps existing code unchanged.
 
 Wheels are built for Linux (x86_64, aarch64) and macOS (arm64, x86_64). Windows is not supported yet.
 
@@ -35,7 +35,7 @@ Behaviour that differs from minizinc-python with a subprocess:
 
 Additions: `minizinc.run(args, model)` gives the `minizinc` command line in-process and returns `(code, stdout, stderr)`. `MZN_VERSION` and `STDLIB_DIR` describe the bundled MiniZinc.
 
-The `dzn` extra (`pip install minizinc-native[dzn]`) adds DZN parsing, as in minizinc-python.
+The `dzn` extra (`pip install pyminizinc[dzn]`) adds DZN parsing, as in minizinc-python.
 
 ## Solvers
 

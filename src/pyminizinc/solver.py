@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator, List, Optional, Tuple
 
-import minizinc_native as minizinc
+import pyminizinc as minizinc
 
 
 @dataclass

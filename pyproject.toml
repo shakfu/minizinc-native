@@ -1,5 +1,5 @@
 [project]
-name = "minizinc-native"
+name = "pyminizinc"
 version = "0.1.0"
 description = "MiniZinc for Python with the compiler linked in-process: the minizinc-python API, no minizinc install needed"
 readme = "README.md"
@@ -22,16 +22,16 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/shakfu/minizinc-native"
-Issues = "https://github.com/shakfu/minizinc-native/issues"
-Changelog = "https://github.com/shakfu/minizinc-native/blob/main/CHANGELOG.md"
+Repository = "https://github.com/shakfu/pyminizinc"
+Issues = "https://github.com/shakfu/pyminizinc/issues"
+Changelog = "https://github.com/shakfu/pyminizinc/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # Same extra as minizinc-python: DZN parsing in minizinc.dzn.
 dzn = ["lark-parser>=0.12.0"]
 
 [project.entry-points."pygments.lexers"]
-minizinclexer = "minizinc_native.pygments:MiniZincLexer"
+minizinclexer = "pyminizinc.pygments:MiniZincLexer"
 
 [dependency-groups]
 dev = [
@@ -49,7 +49,7 @@ requires = ["scikit-build-core>=1.1.2", "nanobind"]
 build-backend = "scikit_build_core.build"
 
 [tool.scikit-build]
-wheel.packages = ["src/minizinc_native"]
+wheel.packages = ["src/pyminizinc"]
 install.components = ["python"]
 wheel.py-api = "cp312"  # abi3: one wheel serves 3.12+
 build-dir = "build/{wheel_tag}"
@@ -59,7 +59,7 @@ cmake.build-type = "Release"
 cmake.source-dir = "."
 sdist.include = []
 sdist.exclude = []
-wheel.exclude = ["minizinc_native/_core.cpp"]
+wheel.exclude = ["pyminizinc/_core.cpp"]
 
 [tool.mypy]
 strict = true
@@ -68,16 +68,16 @@ exclude = ["^tests/compat/"]
 
 [[tool.mypy.overrides]]
 # The compiled extension ships no stubs. Everything else stays checked.
-module = "minizinc_native._core"
+module = "pyminizinc._core"
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # Unmodified minizinc-python modules (docs/dev/minizinc-python.md). Their
 # types are used, their own errors are not reported.
 module = [
-    "minizinc_native.analyse", "minizinc_native.driver", "minizinc_native.dzn", "minizinc_native.error",
-    "minizinc_native.helpers", "minizinc_native.instance", "minizinc_native.json", "minizinc_native.model",
-    "minizinc_native.pygments", "minizinc_native.result", "minizinc_native.solver", "minizinc_native.types",
+    "pyminizinc.analyse", "pyminizinc.driver", "pyminizinc.dzn", "pyminizinc.error",
+    "pyminizinc.helpers", "pyminizinc.instance", "pyminizinc.json", "pyminizinc.model",
+    "pyminizinc.pygments", "pyminizinc.result", "pyminizinc.solver", "pyminizinc.types",
 ]
 ignore_errors = true
 
@@ -88,10 +88,10 @@ ignore_missing_imports = true
 [tool.ruff]
 # Unmodified minizinc-python files stay byte-identical to upstream.
 extend-exclude = [
-    "src/minizinc_native/analyse.py", "src/minizinc_native/driver.py", "src/minizinc_native/dzn.py",
-    "src/minizinc_native/error.py", "src/minizinc_native/helpers.py", "src/minizinc_native/instance.py",
-    "src/minizinc_native/json.py", "src/minizinc_native/model.py", "src/minizinc_native/pygments.py",
-    "src/minizinc_native/result.py", "src/minizinc_native/solver.py", "src/minizinc_native/types.py",
+    "src/pyminizinc/analyse.py", "src/pyminizinc/driver.py", "src/pyminizinc/dzn.py",
+    "src/pyminizinc/error.py", "src/pyminizinc/helpers.py", "src/pyminizinc/instance.py",
+    "src/pyminizinc/json.py", "src/pyminizinc/model.py", "src/pyminizinc/pygments.py",
+    "src/pyminizinc/result.py", "src/pyminizinc/solver.py", "src/pyminizinc/types.py",
     "tests/compat",
 ]
 

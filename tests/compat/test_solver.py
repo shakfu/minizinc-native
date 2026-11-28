@@ -4,7 +4,7 @@
 
 from support import requires_solver
 
-from minizinc_native import Solver
+from pyminizinc import Solver
 
 
 def test_gecode():

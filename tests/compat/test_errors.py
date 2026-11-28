@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import pytest
 from support import InstanceTestCase
 
-import minizinc_native as minizinc
-import minizinc_native.instance  # noqa: F401 -- loads the submodule for minizinc.instance
-from minizinc_native.error import (
+import pyminizinc as minizinc
+import pyminizinc.instance  # noqa: F401 -- loads the submodule for minizinc.instance
+from pyminizinc.error import (
     AssertionError,
     EvaluationError,
     MiniZincError,

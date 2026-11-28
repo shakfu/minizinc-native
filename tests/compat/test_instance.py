@@ -7,9 +7,9 @@ import warnings
 import pytest
 from support import InstanceTestCase
 
-import minizinc_native as minizinc
-from minizinc_native.error import MiniZincWarning
-from minizinc_native.result import Status
+import pyminizinc as minizinc
+from pyminizinc.error import MiniZincWarning
+from pyminizinc.result import Status
 
 
 class TestAssign(InstanceTestCase):

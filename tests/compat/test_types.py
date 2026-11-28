@@ -6,9 +6,9 @@ import enum
 import pytest
 from support import InstanceTestCase
 
-from minizinc_native import Instance, default_driver
-from minizinc_native.result import Status
-from minizinc_native.types import AnonEnum, ConstrEnum
+from pyminizinc import Instance, default_driver
+from pyminizinc.result import Status
+from pyminizinc.types import AnonEnum, ConstrEnum
 
 
 class TestEnum(InstanceTestCase):

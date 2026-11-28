@@ -12,7 +12,7 @@ docs/dev/minizinc-python.md.
 import logging
 from pathlib import Path
 
-from minizinc_native import _core as _core  # explicit re-export for mypy
+from pyminizinc import _core as _core  # explicit re-export for mypy
 
 #: Standard library shipped with this package. It sits next to the extension,
 #: which in an editable install is not next to this file.

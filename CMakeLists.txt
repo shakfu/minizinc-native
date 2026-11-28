@@ -40,8 +40,8 @@ export(EXPORT GecodeTargets NAMESPACE Gecode::
        FILE ${CMAKE_CURRENT_BINARY_DIR}/GecodeTargets.cmake)
 
 # Wheel layout. MiniZinc resolves .msc paths against the .msc file's directory.
-set(PKG_BIN_DIR minizinc_native/bin)
-set(PKG_SHARE_DIR minizinc_native/share/minizinc)
+set(PKG_BIN_DIR pyminizinc/bin)
+set(PKG_SHARE_DIR pyminizinc/share/minizinc)
 set(PKG_SOLVER_DIR ${PKG_SHARE_DIR}/solvers)
 cmake_path(RELATIVE_PATH PKG_BIN_DIR BASE_DIRECTORY ${PKG_SOLVER_DIR}
            OUTPUT_VARIABLE BIN_FROM_SOLVERDIR)
@@ -123,7 +123,7 @@ configure_file(${chuffed_SOURCE_DIR}/chuffed.msc.in ${CMAKE_CURRENT_BINARY_DIR}/
 # --- extension ---------------------------------------------------------------
 # Stable ABI on Python >= 3.12: one wheel serves 3.12+, so CI builds the
 # Python-independent libminizinc and Gecode once instead of per version.
-nanobind_add_module(_core STABLE_ABI src/minizinc_native/_core.cpp)
+nanobind_add_module(_core STABLE_ABI src/pyminizinc/_core.cpp)
 target_link_libraries(_core PRIVATE mzn)
 target_include_directories(_core SYSTEM PRIVATE
     ${MZN_DIR}/include
@@ -141,7 +141,7 @@ add_dependencies(_core fzn-gecode chuffed_build)  # EXCLUDE_FROM_ALL would skip 
 
 # Only the "python" component is installed (see pyproject.toml), which skips
 # libminizinc's own install rules.
-install(TARGETS _core DESTINATION minizinc_native COMPONENT python)
+install(TARGETS _core DESTINATION pyminizinc COMPONENT python)
 install(DIRECTORY ${MZN_DIR}/share/minizinc/
         DESTINATION ${PKG_SHARE_DIR} COMPONENT python)
 install(TARGETS fzn-gecode RUNTIME DESTINATION ${PKG_BIN_DIR} COMPONENT python)

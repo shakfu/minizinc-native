@@ -29,7 +29,7 @@ from typing import (
     Union,
 )
 
-import minizinc_native as minizinc
+import pyminizinc as minizinc
 
 from .analyse import InlineOption, MznAnalyse
 from .driver import Driver

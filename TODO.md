@@ -30,6 +30,6 @@
 
 ## Low
 
-- [ ] MPFR-enabled Gecode as `minizinc-native[mpfr]`, if users ask for it. Design: `docs/dev/mpfr-gecode.md`.
+- [ ] MPFR-enabled Gecode as `pyminizinc[mpfr]`, if users ask for it. Design: `docs/dev/mpfr-gecode.md`.
 
 - [ ] Re-enable mimalloc with `MZN_MIMALLOC_OVERRIDE=OFF` if flattening speed matters. Check symbol clashes with CPython's bundled mimalloc first.

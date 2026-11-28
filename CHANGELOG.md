@@ -28,7 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Gecode is linked into libminizinc as well, through a CMake config shim. This enables solution checkers and the `-O3`+ presolver.
 
-- libminizinc 2.11.0 is statically linked into `minizinc_native._core`, and its standard library ships in the wheel. `run(args, model)` gives the `minizinc` command line in-process. `solve()` returns a `Result` parsed from `--json-stream`, and `solvers()` lists solver configurations. In-process linking was chosen over the subprocess approach of minizinc-python so that no `minizinc` install is needed.
+- libminizinc 2.11.0 is statically linked into `pyminizinc._core`, and its standard library ships in the wheel. `run(args, model)` gives the `minizinc` command line in-process. `solve()` returns a `Result` parsed from `--json-stream`, and `solvers()` lists solver configurations. In-process linking was chosen over the subprocess approach of minizinc-python so that no `minizinc` install is needed.
 
 - Solver backends are not linked in. Linked backends would tie the wheel to host libraries. FlatZinc solvers are found through `.msc` files. MIP solvers load as plugins at first use.
 
@@ -46,7 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Requires Python 3.12 or later. Every wheel is now the single stable-ABI (abi3) wheel, and the cp310 and cp311 jobs (10 of 15 wheel builds) are removed. Python 3.10 reached end of life in October 2026.
 
-- Renamed the distribution to `minizinc-native` and the package to `minizinc_native`. It no longer collides with minizinc-python's `minizinc` package, so both can be installed. Code and examples use `import minizinc_native as minizinc`, which keeps minizinc-python code unchanged apart from the import line.
+- Renamed the distribution and the package to `pyminizinc`. It no longer collides with minizinc-python's `minizinc` package, so both can be installed. Code and examples use `import pyminizinc as minizinc`, which keeps minizinc-python code unchanged apart from the import line.
 
 - CI wheel builds run as one parallel job per platform and Python group, with native arm64 Linux runners instead of QEMU. Python 3.12+ shares one stable-ABI (abi3) wheel. Each build compiles the Python-independent libminizinc and Gecode, so serial per-version builds repeated that work. The duplicate `ci.yml` build matrix is removed; `build-publish.yml` now also runs on pushes to main.
 

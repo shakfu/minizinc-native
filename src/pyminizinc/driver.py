@@ -15,7 +15,7 @@ from json import loads
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-import minizinc_native as minizinc
+import pyminizinc as minizinc
 
 from .error import ConfigurationError, parse_error
 from .json import decode_json_stream

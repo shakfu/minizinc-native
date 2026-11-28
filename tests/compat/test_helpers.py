@@ -6,9 +6,9 @@ import warnings
 
 from support import InstanceTestCase, requires_solver
 
-from minizinc_native import Method, Solver, Status
-from minizinc_native.error import MiniZincWarning
-from minizinc_native.helpers import check_result, check_solution
+from pyminizinc import Method, Solver, Status
+from pyminizinc.error import MiniZincWarning
+from pyminizinc.helpers import check_result, check_solution
 
 
 @requires_solver("chuffed")

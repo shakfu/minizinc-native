@@ -19,13 +19,13 @@ MPFR is off for two reasons:
 
 Homebrew's Gecode 6.6.0 is also built without MPFR: `libgecodefloat.dylib` links neither library. Users who install MiniZinc through Homebrew already work without these constraints.
 
-## Why not an extra on `minizinc-native`
+## Why not an extra on `pyminizinc`
 
-An extra (`minizinc-native[mpfr]`) can only add dependencies. It cannot change how the installed wheel was compiled. The MPFR build must ship as a separate distribution.
+An extra (`pyminizinc[mpfr]`) can only add dependencies. It cannot change how the installed wheel was compiled. The MPFR build must ship as a separate distribution.
 
 ## Design
 
-1. **Distribution `minizinc-native-mpfr`.** It contains no Python extension, only:
+1. **Distribution `pyminizinc-mpfr`.** It contains no Python extension, only:
    - `fzn-gecode`, built with `GECODE_ENABLE_MPFR=ON`;
    - `libgmp` and `libmpfr` as shared libraries;
    - `share/minizinc/solvers/gecode.msc` and `share/minizinc/gecode/`.
@@ -36,10 +36,10 @@ An extra (`minizinc-native[mpfr]`) can only add dependencies. It cannot change h
 
    ```toml
    [project.optional-dependencies]
-   mpfr = ["minizinc-native-mpfr==<same version>"]
+   mpfr = ["pyminizinc-mpfr==<same version>"]
    ```
 
-3. **Selection.** If `minizinc_native_mpfr` is importable, `minizinc_native/__init__.py` prepends its solvers directory to `MZN_SOLVER_PATH`. `SolverConfigs` searches `MZN_SOLVER_PATH` before `<stdlib>/solvers` (`lib/solver_config.cpp`). On equal id and version it takes the first config found, so the MPFR build replaces the bundled one. No other base-package change is needed.
+3. **Selection.** If `pyminizinc_mpfr` is importable, `pyminizinc/__init__.py` prepends its solvers directory to `MZN_SOLVER_PATH`. `SolverConfigs` searches `MZN_SOLVER_PATH` before `<stdlib>/solvers` (`lib/solver_config.cpp`). On equal id and version it takes the first config found, so the MPFR build replaces the bundled one. No other base-package change is needed.
 
 4. **Licence.** The base stays `MIT AND MPL-2.0`. The companion is `MIT AND LGPL-3.0-or-later`. It must:
    - ship the LGPLv3 and GPLv3 texts;

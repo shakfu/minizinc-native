@@ -7,9 +7,9 @@ from typing import ClassVar
 
 import pytest
 
-from minizinc_native import Instance, Solver
+from pyminizinc import Instance, Solver
 
-# minizinc-native: upstream assumes the full MiniZinc bundle; only Gecode ships here.
+# pyminizinc: upstream assumes the full MiniZinc bundle; only Gecode ships here.
 def requires_solver(tag):
     try:
         Solver.lookup(tag)

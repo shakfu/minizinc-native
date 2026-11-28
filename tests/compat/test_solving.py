@@ -10,8 +10,8 @@ from dataclasses import fields
 import pytest
 from support import InstanceTestCase
 
-from minizinc_native.instance import Method
-from minizinc_native.result import Status
+from pyminizinc.instance import Method
+from pyminizinc.result import Status
 
 
 class TestSatisfy(InstanceTestCase):

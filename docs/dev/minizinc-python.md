@@ -1,6 +1,6 @@
 # minizinc-python API on an in-process driver
 
-minizinc-native reuses minizinc-python's modules and replaces only how they reach MiniZinc. The package is `minizinc_native`, so it can sit next to minizinc-python's `minizinc`. Code and examples import it as `import minizinc_native as minizinc`.
+pyminizinc reuses minizinc-python's modules and replaces only how they reach MiniZinc. The package is `pyminizinc`, so it can sit next to minizinc-python's `minizinc`. Code and examples import it as `import pyminizinc as minizinc`.
 
 ## Provenance
 
@@ -9,9 +9,9 @@ minizinc-native reuses minizinc-python's modules and replaces only how they reac
 
 | Path | State |
 |-|-|
-| `src/minizinc_native/{analyse,driver,dzn,error,helpers,instance,json,model,pygments,result,solver,types}.py` | Upstream with absolute imports rewritten (5 lines, see Syncing). Excluded from ruff; mypy does not report their errors. |
-| `src/minizinc_native/__init__.py` | Modified (below). |
-| `src/minizinc_native/_inprocess.py` | New: `InProcessDriver`. |
+| `src/pyminizinc/{analyse,driver,dzn,error,helpers,instance,json,model,pygments,result,solver,types}.py` | Upstream with absolute imports rewritten (5 lines, see Syncing). Excluded from ruff; mypy does not report their errors. |
+| `src/pyminizinc/__init__.py` | Modified (below). |
+| `src/pyminizinc/_inprocess.py` | New: `InProcessDriver`. |
 | `tests/compat/` | Upstream `tests/`, with the same import rewrite and skips for solvers that are not bundled. |
 
 Changes to `__init__.py`:
@@ -32,7 +32,7 @@ Upstream's `Instance` reaches MiniZinc through exactly two `Driver` methods:
 - `_run(args, solver)`: a blocking run that returns a `CompletedProcess`. It is used for analysis, `flat()` and `--solvers-json`.
 - `_create_process(args, solver)`: returns an `asyncio.subprocess.Process`. Its `stdout` streams `--json-stream` messages, and `terminate()` stops it.
 
-`InProcessDriver` implements both on `minizinc_native._core.run`, so all upstream behaviour comes from upstream code.
+`InProcessDriver` implements both on `pyminizinc._core.run`, so all upstream behaviour comes from upstream code.
 
 ## The process stand-in
 
@@ -63,17 +63,17 @@ Each run starts a watcher thread that polls every 20 ms.
 
 ## Syncing with upstream
 
-1. Download the new commit. Copy the 12 unmodified modules into `src/minizinc_native/` and `tests/` into `tests/compat/`.
+1. Download the new commit. Copy the 12 unmodified modules into `src/pyminizinc/` and `tests/` into `tests/compat/`.
 2. Rewrite the absolute imports:
 
    ```sh
-   sed -i '' -E 's/^([[:space:]]*)import minizinc$/\1import minizinc_native as minizinc/;
-                 s/^([[:space:]]*)from minizinc([ .])/\1from minizinc_native\2/' \
-       src/minizinc_native/{analyse,driver,dzn,error,helpers,instance,json,model,pygments,result,solver,types}.py \
+   sed -i '' -E 's/^([[:space:]]*)import minizinc$/\1import pyminizinc as minizinc/;
+                 s/^([[:space:]]*)from minizinc([ .])/\1from pyminizinc\2/' \
+       src/pyminizinc/{analyse,driver,dzn,error,helpers,instance,json,model,pygments,result,solver,types}.py \
        tests/compat/*.py
    ```
 
-   A bare submodule import such as `import minizinc.instance` needs a manual change to `import minizinc_native.instance`. At `09b41f0` there is one, in `test_errors.py`.
+   A bare submodule import such as `import minizinc.instance` needs a manual change to `import pyminizinc.instance`. At `09b41f0` there is one, in `test_errors.py`.
 3. Re-apply the `__init__.py` changes and the `tests/compat` skips listed above.
 4. Check `Driver._run` and `_create_process` for signature or behaviour changes. `_inprocess.py` mirrors them.
 5. Run `make qa`. `tests/compat` is the compatibility check.

@@ -39,7 +39,7 @@ jobs:
         run: uv run ruff format --check src/ tests/
 
       - name: Type check with mypy
-        run: uv run mypy src/minizinc_native tests/
+        run: uv run mypy src/pyminizinc tests/
 
       - name: Run tests
-        run: uv run pytest tests/ -v --cov=src/minizinc_native --cov-report=xml
+        run: uv run pytest tests/ -v --cov=src/pyminizinc --cov-report=xml

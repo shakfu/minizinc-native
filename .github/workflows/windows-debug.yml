@@ -81,7 +81,7 @@ jobs:
 
       - name: Locate fzn-gecode
         run: |
-          "$PY" -I -c "import minizinc_native as m, pathlib; print(pathlib.Path(m.__file__).parent / 'bin' / 'fzn-gecode.exe')" \
+          "$PY" -I -c "import pyminizinc as m, pathlib; print(pathlib.Path(m.__file__).parent / 'bin' / 'fzn-gecode.exe')" \
             > fzn-path.txt
           cat fzn-path.txt
 
@@ -96,7 +96,7 @@ jobs:
           status=0
           for m in .github/windows-debug/*.mzn; do
             name=$(basename "$m" .mzn)
-            "$PY" -I -c "import sys, minizinc_native as mz; code, out, err = mz.run(['-c', '--solver', 'gecode', '--output-fzn-to-stdout', '--no-output-ozn'], open(sys.argv[1]).read()); sys.stdout.write(out); sys.stderr.write(err); sys.exit(code)" \
+            "$PY" -I -c "import sys, pyminizinc as mz; code, out, err = mz.run(['-c', '--solver', 'gecode', '--output-fzn-to-stdout', '--no-output-ozn'], open(sys.argv[1]).read()); sys.stdout.write(out); sys.stderr.write(err); sys.exit(code)" \
               "$m" > "win-fzn/$name.fzn"
             echo "== $name"
             diff --strip-trailing-cr ".github/windows-debug/$name.fzn" "win-fzn/$name.fzn" && echo "same" || status=1

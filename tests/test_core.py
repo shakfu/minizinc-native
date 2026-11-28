@@ -1,4 +1,4 @@
-"""Tests for the extension module `minizinc_native._core` and the bundled solver."""
+"""Tests for the extension module `pyminizinc._core` and the bundled solver."""
 
 import json
 import os
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-import minizinc_native as minizinc
-from minizinc_native import _core
+import pyminizinc as minizinc
+from pyminizinc import _core
 
 COMPILE = [
     "-c",
@@ -71,7 +71,7 @@ def test_import_leaves_environment_alone() -> None:
     # minizinc subprocesses (e.g. minizinc-python's driver) must not inherit
     # this package's stdlib.
     env = {k: v for k, v in os.environ.items() if k != "MZN_STDLIB_DIR"}
-    code = "import os, minizinc_native; print('MZN_STDLIB_DIR' in os.environ)"
+    code = "import os, pyminizinc; print('MZN_STDLIB_DIR' in os.environ)"
     out = subprocess.run(
         [sys.executable, "-c", code],
         env=env,

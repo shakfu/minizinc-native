@@ -7,7 +7,7 @@ from typing import Union
 
 from lark import Lark, Transformer
 
-from minizinc_native.model import UnknownExpression
+from pyminizinc.model import UnknownExpression
 
 dzn_grammar = r"""
     items: [item (";" item)* ";"?]

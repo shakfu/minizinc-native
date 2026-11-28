@@ -14,8 +14,8 @@ from datetime import timedelta
 
 import pytest
 
-import minizinc_native as minizinc
-from minizinc_native import InProcessDriver, Instance, Model, Solver, Status, _inprocess
+import pyminizinc as minizinc
+from pyminizinc import InProcessDriver, Instance, Model, Solver, Status, _inprocess
 
 posix_only = pytest.mark.skipif(os.name == "nt", reason="POSIX signals")
 

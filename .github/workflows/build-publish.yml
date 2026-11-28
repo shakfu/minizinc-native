@@ -124,7 +124,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/minizinc-native
+      url: https://test.pypi.org/p/pyminizinc
     permissions:
       id-token: write
     steps:
@@ -147,7 +147,7 @@ jobs:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     environment:
       name: pypi
-      url: https://pypi.org/p/minizinc-native
+      url: https://pypi.org/p/pyminizinc
     permissions:
       id-token: write
     steps:
@@ -167,7 +167,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.publish
     environment:
       name: pypi
-      url: https://pypi.org/p/minizinc-native
+      url: https://pypi.org/p/pyminizinc
     permissions:
       id-token: write
     steps:

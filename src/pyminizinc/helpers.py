@@ -3,7 +3,7 @@ from dataclasses import asdict, is_dataclass
 from datetime import timedelta
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Union
 
-import minizinc_native as minizinc
+import pyminizinc as minizinc
 
 if sys.version_info >= (3, 8):
     from typing import Protocol
