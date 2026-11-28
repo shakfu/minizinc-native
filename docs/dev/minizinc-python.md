@@ -10,7 +10,7 @@ pyminizinc reuses minizinc-python's modules and replaces only how they reach Min
 | Path | State |
 |-|-|
 | `src/pyminizinc/{analyse,driver,dzn,error,helpers,instance,json,model,pygments,result,solver,types}.py` | Upstream with absolute imports rewritten (5 lines, see Syncing). Excluded from ruff; mypy does not report their errors. |
-| `src/pyminizinc/instance.py` | As above, plus one patch (below). |
+| `src/pyminizinc/{dzn,instance}.py` | As above, plus one patch each (below). |
 | `src/pyminizinc/__init__.py` | Modified (below). |
 | `src/pyminizinc/_inprocess.py` | New: `InProcessDriver`. |
 | `tests/compat/` | Upstream `tests/`, with the same import rewrite and skips for solvers that are not bundled. |
@@ -25,6 +25,8 @@ Changes to `__init__.py`:
 - The logger keeps upstream's name, `"minizinc"`, so existing logging configuration applies.
 
 Patch to `instance.py`: `Instance.solve()` no longer calls `asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())` on Windows. Proactor has been the Windows default since Python 3.8. Python 3.14 deprecates the call and 3.16 removes it; the extra `DeprecationWarning` failed two `tests/compat` warning-count tests. Not yet offered upstream.
+
+Patch to `dzn.py`: the parser is built with `maybe_placeholders=False`. The `dzn` extra requires `lark>=1.1` instead of upstream's `lark-parser`, which imports `sre_parse` and so fails on Python 3.15. Lark 1.0 changed the `maybe_placeholders` default to `True`, which fills empty `[...]` optionals in the grammar with `None`. Not yet offered upstream.
 
 Changes to `tests/compat/`: `support.py` adds `requires_solver`, applied to the Chuffed and COIN-BC tests in `test_solver.py` and `test_helpers.py`. Gecode and Chuffed are bundled, so only the COIN-BC test skips.
 
@@ -77,6 +79,6 @@ Each run starts a watcher thread that polls every 20 ms.
    ```
 
    A bare submodule import such as `import minizinc.instance` needs a manual change to `import pyminizinc.instance`. At `09b41f0` there is one, in `test_errors.py`.
-3. Re-apply the `__init__.py` changes, the `instance.py` patch and the `tests/compat` skips listed above.
+3. Re-apply the `__init__.py` changes, the `dzn.py` and `instance.py` patches and the `tests/compat` skips listed above.
 4. Check `Driver._run` and `_create_process` for signature or behaviour changes. `_inprocess.py` mirrors them.
 5. Run `make qa`. `tests/compat` is the compatibility check.

@@ -10,8 +10,6 @@
 
 - [ ] Propose `InProcessDriver` to minizinc-python as an optional backend, so `import minizinc` itself can use the in-process compiler.
 
-- [ ] Test wheels on Windows and manylinux (cibuildwheel). Only macOS arm64 is verified. `OverflowHandler::install` differs on Windows.
-
 - [ ] CI: cache compiler output (ccache, keyed on `thirdparty/` and the Gecode pin) so repeat PR builds skip libminizinc and Gecode.
 
 - [ ] `Flattener::flatten` calls `exit(EXIT_FAILURE)` when `multiPassFlatten` returns null, ending the interpreter. Patch upstream to throw.

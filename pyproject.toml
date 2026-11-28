@@ -27,15 +27,16 @@ Issues = "https://github.com/shakfu/pyminizinc/issues"
 Changelog = "https://github.com/shakfu/pyminizinc/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-# Same extra as minizinc-python: DZN parsing in minizinc.dzn.
-dzn = ["lark-parser>=0.12.0"]
+# DZN parsing in minizinc.dzn. minizinc-python requires lark-parser, which
+# fails to import on Python 3.15 (sre_parse was removed).
+dzn = ["lark>=1.1"]
 
 [project.entry-points."pygments.lexers"]
 minizinclexer = "pyminizinc.pygments:MiniZincLexer"
 
 [dependency-groups]
 dev = [
-    "lark-parser>=0.12.0",
+    "lark>=1.1",
     "mypy>=2.4.1",
     "numpy>=2.0",
     "pytest>=9.2.0",

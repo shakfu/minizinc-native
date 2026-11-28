@@ -24,7 +24,8 @@ concurrency:
 
 env:
   CIBW_SKIP: "*-musllinux_* pp*"
-  CIBW_TEST_REQUIRES: pytest
+  CIBW_TEST_REQUIRES: pytest numpy
+  CIBW_TEST_EXTRAS: dzn
   CIBW_TEST_COMMAND: pytest {project}/tests -v
   # Read inside the manylinux container too, unlike the job environment.
   CIBW_ENVIRONMENT: CMAKE_BUILD_PARALLEL_LEVEL=4

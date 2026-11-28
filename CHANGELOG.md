@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The `dzn` extra failed to import on Python 3.15: `lark-parser` imports the removed `sre_parse` module. The extra now requires `lark>=1.1`, and `dzn.py` keeps lark 0.x parse trees with `maybe_placeholders=False`. Wheel tests now install the extra and numpy, so the DZN and numpy compat tests run in CI instead of skipping.
+
 - On Windows, `Instance.solve()` raised a `DeprecationWarning` on Python 3.14, and would fail on 3.16. It set the asyncio event loop policy to Proactor, which has been the default since Python 3.8. The call is removed from the upstream `instance.py`.
 
 - The recursion depth a model could reach depended on the calling thread's stack. On Windows, `python.exe`'s main thread stack made a 2000-deep recursion fail with "stack overflow". Each run now uses its own thread with a 64 MiB stack, so the depth limit is the same on every platform and thread.
