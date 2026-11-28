@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The `.msc` executable paths are now computed from the wheel's install destinations, which `CMakeLists.txt` defines once. The hard-coded `../../../bin` failed only at solve time if a destination moved.
 
-- No Windows wheels. The MSVC build of Gecode reports satisfiable models as unsatisfiable.
+- Windows wheels are built with clang-cl. MSVC 19.52 miscompiles Gecode at `/O1` and `/O2`: satisfiable models report `UNSATISFIABLE`, and Gecode's own test suite fails and crashes. MSVC 19.44 builds it correctly, but pinning an older toolset ties the build to one runner image. Investigation: `docs/dev/windows-msvc.md`.
 
 ### Fixed
 

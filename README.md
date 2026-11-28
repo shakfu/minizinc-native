@@ -17,7 +17,7 @@ result.objective          # 14
 
 The package is imported as `pyminizinc`, so it can be installed next to minizinc-python (`import minizinc`). Importing it as `minizinc` keeps existing code unchanged.
 
-Wheels are built for Linux (x86_64, aarch64) and macOS (arm64, x86_64). Windows is not supported yet.
+Wheels are built for Linux (x86_64, aarch64), macOS (arm64, x86_64) and Windows (x86_64).
 
 See the [minizinc-python documentation](https://python.minizinc.dev/) for `Model`, `Instance`, `Solver`, `solve_async`, `solutions`, `analyse`, `flat` and the rest.
 
@@ -30,6 +30,8 @@ Behaviour that differs from minizinc-python with a subprocess:
 - Runs are serialised: one solve at a time per Python process. Concurrent solves from `asyncio.gather` or threads give correct results, one after another.
 
 - A crash inside libminizinc ends the interpreter. Solvers still run as child processes.
+
+- On Windows, `terminate()` (e.g. breaking out of `solutions()`) stops compilation but not a running solver.
 
 - `default_driver.executable` is the path of the extension module.
 

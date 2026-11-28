@@ -1,4 +1,4 @@
-# Diagnoses Gecode returning wrong results on Windows (TODO.md). Manual only.
+# Diagnoses Gecode returning wrong results on Windows (docs/dev/windows-msvc.md). Manual only.
 #   gecode-standalone: upstream Gecode alone. MSVC /O2, /O1 and /Od; clang-cl /O2;
 #     MSVC /O2 on windows-2022 (older toolset) to test for a regression.
 #   package: this project built with MSVC and with clang-cl, plus its test suite.

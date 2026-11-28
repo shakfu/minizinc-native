@@ -4,8 +4,6 @@
 
 ## High
 
-- [ ] Windows: the MSVC build of Gecode reports satisfiable models as `UNSATISFIABLE`, in both `fzn-gecode` and the linked presolver/checker. Chuffed is unaffected. Wheels are disabled in `build-publish.yml` until fixed.
-
 - [ ] Windows: wire `CancelToken` to libminizinc's console-control-event stop, so `terminate()` also stops a running solver.
 
 - [ ] Offer the two libminizinc patches (`docs/dev/libminizinc-patches.md`) upstream.
