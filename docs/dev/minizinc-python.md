@@ -10,6 +10,7 @@ pyminizinc reuses minizinc-python's modules and replaces only how they reach Min
 | Path | State |
 |-|-|
 | `src/pyminizinc/{analyse,driver,dzn,error,helpers,instance,json,model,pygments,result,solver,types}.py` | Upstream with absolute imports rewritten (5 lines, see Syncing). Excluded from ruff; mypy does not report their errors. |
+| `src/pyminizinc/instance.py` | As above, plus one patch (below). |
 | `src/pyminizinc/__init__.py` | Modified (below). |
 | `src/pyminizinc/_inprocess.py` | New: `InProcessDriver`. |
 | `tests/compat/` | Upstream `tests/`, with the same import rewrite and skips for solvers that are not bundled. |
@@ -22,6 +23,8 @@ Changes to `__init__.py`:
 - `__version__` is this package's version.
 - The bundled stdlib is registered with `_core.set_stdlib_dir`. It is not set through `MZN_STDLIB_DIR`, which would leak into upstream's subprocess driver.
 - The logger keeps upstream's name, `"minizinc"`, so existing logging configuration applies.
+
+Patch to `instance.py`: `Instance.solve()` no longer calls `asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())` on Windows. Proactor has been the Windows default since Python 3.8. Python 3.14 deprecates the call and 3.16 removes it; the extra `DeprecationWarning` failed two `tests/compat` warning-count tests. Not yet offered upstream.
 
 Changes to `tests/compat/`: `support.py` adds `requires_solver`, applied to the Chuffed and COIN-BC tests in `test_solver.py` and `test_helpers.py`. Gecode and Chuffed are bundled, so only the COIN-BC test skips.
 
@@ -63,7 +66,7 @@ Each run starts a watcher thread that polls every 20 ms.
 
 ## Syncing with upstream
 
-1. Download the new commit. Copy the 12 unmodified modules into `src/pyminizinc/` and `tests/` into `tests/compat/`.
+1. Download the new commit. Copy the 12 upstream modules into `src/pyminizinc/` and `tests/` into `tests/compat/`.
 2. Rewrite the absolute imports:
 
    ```sh
@@ -74,6 +77,6 @@ Each run starts a watcher thread that polls every 20 ms.
    ```
 
    A bare submodule import such as `import minizinc.instance` needs a manual change to `import pyminizinc.instance`. At `09b41f0` there is one, in `test_errors.py`.
-3. Re-apply the `__init__.py` changes and the `tests/compat` skips listed above.
+3. Re-apply the `__init__.py` changes, the `instance.py` patch and the `tests/compat` skips listed above.
 4. Check `Driver._run` and `_create_process` for signature or behaviour changes. `_inprocess.py` mirrors them.
 5. Run `make qa`. `tests/compat` is the compatibility check.
