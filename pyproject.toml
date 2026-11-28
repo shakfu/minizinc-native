@@ -8,13 +8,11 @@ license-files = ["LICENSE", "thirdparty/libminizinc/LICENSE.txt", "thirdparty/ge
 authors = [
     { name = "Shakeeb Alireza", email = "shakfu@users.noreply.github.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 keywords = ["minizinc", "constraint programming", "optimization", "nanobind"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -48,7 +46,7 @@ build-backend = "scikit_build_core.build"
 [tool.scikit-build]
 wheel.packages = ["src/minizinc_native"]
 install.components = ["python"]
-wheel.py-api = "cp312"  # abi3 when built on >= 3.12; version-specific below
+wheel.py-api = "cp312"  # abi3: one wheel serves 3.12+
 build-dir = "build/{wheel_tag}"
 cmake.args = []
 cmake.define = {}

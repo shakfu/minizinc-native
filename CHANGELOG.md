@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Requires Python 3.12 or later. Every wheel is now the single stable-ABI (abi3) wheel, and the cp310 and cp311 jobs (10 of 15 wheel builds) are removed. Python 3.10 reached end of life in October 2026.
+
 - Renamed the distribution to `minizinc-native` and the package to `minizinc_native`. It no longer collides with minizinc-python's `minizinc` package, so both can be installed. Code and examples use `import minizinc_native as minizinc`, which keeps minizinc-python code unchanged apart from the import line.
 
 - CI wheel builds run as one parallel job per platform and Python group, with native arm64 Linux runners instead of QEMU. Python 3.12+ shares one stable-ABI (abi3) wheel. Each build compiles the Python-independent libminizinc and Gecode, so serial per-version builds repeated that work. The duplicate `ci.yml` build matrix is removed; `build-publish.yml` now also runs on pushes to main.
