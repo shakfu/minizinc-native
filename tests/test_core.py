@@ -148,8 +148,8 @@ def test_deep_finite_recursion_still_works() -> None:
         "function int: f(int: x) = if x = 0 then 0 else 1 + f(x - 1) endif;\n"
         "int: y = f(2000);\noutput [show(y)];\n"
     )
-    code, out, _ = minizinc.run(["--solver", "gecode"], model)
-    assert code == 0
+    code, out, err = minizinc.run(["--solver", "gecode"], model)
+    assert code == 0, (out, err)
     assert out.startswith("2000")
 
 
