@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish to PyPI"
+        description: "Publish to PyPI (tag refs only; needs vars.PYPI_TRUSTED_PUBLISHING)"
         required: false
         default: false
         type: boolean
@@ -20,7 +20,8 @@ permissions:
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A tag build publishes a release; a second run on the tag queues instead.
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
   CIBW_SKIP: "*-musllinux_* pp*"
@@ -35,8 +36,27 @@ env:
   CIBW_ENVIRONMENT_WINDOWS: CMAKE_BUILD_PARALLEL_LEVEL=4 CMAKE_ARGS="-T ClangCL"
 
 jobs:
+  # Tag v<X> must name pyproject.toml's version, or the release ships wheels
+  # of another version. Fails before the builds start; no-op off tags.
+  verify-tag:
+    name: Verify release tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::tag $TAG does not match pyproject.toml version $version"
+            exit 1
+          fi
+
   build-sdist:
     name: Build source distribution
+    needs: verify-tag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -52,12 +72,14 @@ jobs:
         with:
           name: sdist
           path: dist/*.tar.gz
+          if-no-files-found: error
           retention-days: 14
 
   # One job per platform and Python group, so builds run in parallel. Each
   # build compiles libminizinc and Gecode, which do not depend on Python.
   build-wheels:
     name: Wheels (${{ matrix.platform.os }} ${{ matrix.platform.arch }} ${{ matrix.python.id }})
+    needs: verify-tag
     runs-on: ${{ matrix.platform.os }}
     strategy:
       fail-fast: false
@@ -85,94 +107,85 @@ jobs:
         with:
           name: wheels-${{ matrix.platform.os }}-${{ matrix.platform.arch }}-${{ matrix.python.id }}
           path: wheelhouse/*.whl
+          if-no-files-found: error
           retention-days: 14
 
+  # One artifact, all-dist, holds the sdist and every wheel.
   collect-artifacts:
     name: Collect all build artifacts
     needs: [build-sdist, build-wheels]
     runs-on: ubuntu-latest
     steps:
-      - name: Download sdist
+      - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
-          name: sdist
-          path: dist/
+          path: artifacts
 
-      - name: Download wheels
-        uses: actions/download-artifact@v8
-        with:
-          pattern: wheels-*
-          path: dist/
-          merge-multiple: true
-
-      - name: List all artifacts
+      - name: Collect into one directory
         run: |
-          echo "=== All build artifacts ==="
-          ls -la dist/
-          echo ""
-          echo "=== Wheel count: $(ls dist/*.whl 2>/dev/null | wc -l) ==="
-          echo "=== Sdist count: $(ls dist/*.tar.gz 2>/dev/null | wc -l) ==="
+          mkdir -p dist
+          find artifacts \( -name "*.whl" -o -name "*.tar.gz" \) -exec cp {} dist/ \;
+          ls -lh dist/
 
-      - name: Upload combined artifacts
-        uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7
         with:
           name: all-dist
           path: dist/
+          if-no-files-found: error
           retention-days: 30
 
-  publish-testpypi:
-    name: Publish to TestPyPI
+  # Pushing tag v<X> creates the GitHub release, with CHANGELOG.md's `## [<X>]`
+  # section as its notes and all-dist as its assets. A re-run updates both.
+  publish-release:
+    name: Publish GitHub release
     needs: collect-artifacts
+    if: github.ref_type == 'tag' && github.event_name == 'push'
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/p/pyminizinc
     permissions:
-      id-token: write
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v8
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
         with:
           name: all-dist
           path: dist/
 
-      - name: Publish to TestPyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          repository-url: https://test.pypi.org/legacy/
-          skip-existing: true
+      - name: Release notes from CHANGELOG
+        # Exit 2: no section for the version or Unreleased. Fall back to
+        # GitHub's generated notes rather than fail the release.
+        run: |
+          python3 scripts/release_notes.py "${TAG#v}" --output release-notes.md ||
+            echo "::warning::no CHANGELOG section for $TAG; using generated notes"
 
-  publish-pypi:
-    name: Publish to PyPI
-    needs: [collect-artifacts, publish-testpypi]
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    environment:
-      name: pypi
-      url: https://pypi.org/p/pyminizinc
-    permissions:
-      id-token: write
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v8
-        with:
-          name: all-dist
-          path: dist/
+      - name: Create or update release
+        run: |
+          notes=(--generate-notes)
+          [ -f release-notes.md ] && notes=(--notes-file release-notes.md)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # edit has no --generate-notes; keep the existing notes then.
+            [ -f release-notes.md ] && gh release edit "$TAG" --notes-file release-notes.md
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "pyminizinc ${TAG#v}" "${notes[@]}"
+          fi
 
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-
+  # The only publishing job: dispatch with `publish` ticked, on a tag ref
+  # (PyPI files cannot be replaced), and only once the repository variable
+  # PYPI_TRUSTED_PUBLISHING is 'true'. Releases are otherwise uploaded by hand.
   publish-manual:
     name: Manual Publish to PyPI
     needs: collect-artifacts
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    if: vars.PYPI_TRUSTED_PUBLISHING == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish && github.ref_type == 'tag'
     environment:
       name: pypi
       url: https://pypi.org/p/pyminizinc
     permissions:
-      id-token: write
+      id-token: write  # trusted publishing; job-level, as PyPI recommends
     steps:
       - name: Download all artifacts
         uses: actions/download-artifact@v8
@@ -182,3 +195,5 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
