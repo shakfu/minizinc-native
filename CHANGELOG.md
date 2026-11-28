@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The recursion depth a model could reach depended on the calling thread's stack. On Windows, `python.exe`'s main thread stack made a 2000-deep recursion fail with "stack overflow". Each run now uses its own thread with a 64 MiB stack, so the depth limit is the same on every platform and thread.
+
 - Linux builds failed to link `_core`. Gecode's static libraries were compiled without `-fPIC`, because libminizinc enables position-independent code only after Gecode's targets exist.
 
 ## [0.1.0]

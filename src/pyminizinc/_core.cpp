@@ -17,6 +17,7 @@
 #include <minizinc/utils.hh>
 
 #ifdef _WIN32
+#include <process.h>
 #include <windows.h>
 #else
 #include <pthread.h>
@@ -28,10 +29,12 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <exception>
 #include <functional>
 #include <mutex>
 #include <optional>
 #include <ostream>
+#include <stdexcept>
 #include <streambuf>
 #include <string>
 #include <string_view>
@@ -289,6 +292,64 @@ void init_overflow_handler() {
 // runner, the solver registry), so runs are serialised.
 std::mutex run_mutex;
 
+// Stack of the thread each run uses, so the recursion depth a model may reach
+// does not depend on the caller's thread (python.exe's main thread: ~1 MiB).
+// Address space only: pages are committed as they are touched.
+constexpr std::size_t run_stack_size = 64 * 1024 * 1024;
+
+struct StackJob {
+    const std::function<void()>* fn;
+    std::exception_ptr error;
+};
+
+void run_job(StackJob* job) {
+    try {
+        (*job->fn)();
+    } catch (...) {
+        job->error = std::current_exception();
+    }
+}
+
+#ifdef _WIN32
+unsigned __stdcall stack_thread(void* p) {
+    run_job(static_cast<StackJob*>(p));
+    return 0;
+}
+#else
+void* stack_thread(void* p) {
+    run_job(static_cast<StackJob*>(p));
+    return nullptr;
+}
+#endif
+
+// Runs fn on a new thread with run_stack_size of stack, and waits for it.
+void run_with_stack(const std::function<void()>& fn) {
+    StackJob job{&fn, nullptr};
+#ifdef _WIN32
+    auto h = reinterpret_cast<HANDLE>(_beginthreadex(
+        nullptr, run_stack_size, stack_thread, &job, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr));
+    if (h == nullptr) {
+        throw std::runtime_error("cannot start MiniZinc run thread");
+    }
+    WaitForSingleObject(h, INFINITE);
+    CloseHandle(h);
+#else
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, run_stack_size);
+    pthread_t t;
+    int rc = pthread_create(&t, &attr, stack_thread, &job);
+    pthread_attr_destroy(&attr);
+    if (rc != 0) {
+        throw std::runtime_error("cannot start MiniZinc run thread");
+    }
+    pthread_join(t, nullptr);
+#endif
+    if (job.error) {
+        std::rethrow_exception(job.error);
+    }
+}
+
 // Mirrors run() in libminizinc's minizinc.cpp, minus signal re-raising and
 // process exit. `signal` receives the signal that stopped the run, or 0.
 int run_solver(const std::vector<std::string>& args, const std::string& model,
@@ -362,15 +423,17 @@ nb::tuple run(const std::vector<std::string>& args, const std::string& model,
         if (cancel != nullptr && cancel->requested) {
             code = CANCELLED;
         } else {
-            LineBuf out_buf(make_sink(on_stdout, out));
-            LineBuf err_buf(make_sink(on_stderr, err));
-            std::ostream os(&out_buf);
-            std::ostream log(&err_buf);
-            code = run_solver(args, model, os, log, cancel, signal);
-            os.flush();
-            log.flush();
-            out_buf.finish();
-            err_buf.finish();
+            run_with_stack([&] {
+                LineBuf out_buf(make_sink(on_stdout, out));
+                LineBuf err_buf(make_sink(on_stderr, err));
+                std::ostream os(&out_buf);
+                std::ostream log(&err_buf);
+                code = run_solver(args, model, os, log, cancel, signal);
+                os.flush();
+                log.flush();
+                out_buf.finish();
+                err_buf.finish();
+            });
         }
     }
 

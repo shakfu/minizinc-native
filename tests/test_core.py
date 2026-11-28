@@ -153,6 +153,27 @@ def test_deep_finite_recursion_still_works() -> None:
     assert out.startswith("2000")
 
 
+def test_recursion_depth_independent_of_caller_stack() -> None:
+    # A 1 MiB caller stack, as on python.exe's main thread, must not lower it.
+    model = (
+        "function int: f(int: x) = if x = 0 then 0 else 1 + f(x - 1) endif;\n"
+        "int: y = f(2000);\noutput [show(y)];\n"
+    )
+    results = []
+    old = threading.stack_size(1024 * 1024)
+    try:
+        t = threading.Thread(
+            target=lambda: results.append(minizinc.run(["--solver", "gecode"], model))
+        )
+        t.start()
+        t.join()
+    finally:
+        threading.stack_size(old)
+    code, out, err = results[0]
+    assert code == 0, (out, err)
+    assert out.startswith("2000")
+
+
 # --- cancellation ------------------------------------------------------------
 
 
