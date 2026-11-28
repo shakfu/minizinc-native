@@ -4,6 +4,8 @@ project(${SKBUILD_PROJECT_NAME} VERSION ${SKBUILD_PROJECT_VERSION} LANGUAGES CXX
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# Static Gecode and libminizinc are linked into the _core shared module.
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # SKBUILD_SABI_COMPONENT is Development.SABIModule when wheel.py-api asks for
 # abi3; without it nanobind's STABLE_ABI silently builds a version-specific .so.
