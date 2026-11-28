@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The `.msc` executable paths are now computed from the wheel's install destinations, which `CMakeLists.txt` defines once. The hard-coded `../../../bin` failed only at solve time if a destination moved.
+
+## [0.1.0]
+
 ### Added
 
 - Chuffed 0.14.0 ships as a static `fzn-chuffed`, with its `.msc` and MiniZinc library, the same way as Gecode. It runs only as a child process: linking it into libminizinc would bring in process-global solver state and `exit()` on root failure. Its CMake does not work as a subproject, so it builds with `ExternalProject`.
@@ -21,6 +27,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Solver backends are not linked in. Linked backends would tie the wheel to host libraries. FlatZinc solvers are found through `.msc` files. MIP solvers load as plugins at first use.
 
 - Gecode 6.6.0 ships in the wheel as a static `fzn-gecode`, with its `.msc` and MiniZinc library, and is the default solver. A child process was chosen over linking. libminizinc's linked Gecode is an internal presolver with four flags and no interrupt support. Linked Chuffed keeps process-global state and calls `exit()` on root failure. MPFR is left out to avoid an LGPL dependency, so float trig, exp and log constraints are rejected. An optional MPFR build is designed but deferred (`docs/dev/mpfr-gecode.md`).
+
+- Initial project structure
+
+- Core module with example functions
+
+- Test suite with pytest
+
+- Build system using scikit-build-core
 
 ### Changed
 
@@ -42,16 +56,3 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `make build` passed `--reinstall-package minizinc`, but the distribution is `minizinc-py`. uv therefore reused a stale cached wheel.
 
-## [0.1.0]
-
-### Added
-
-- Chuffed 0.14.0 ships as a static `fzn-chuffed`, with its `.msc` and MiniZinc library, the same way as Gecode. It runs only as a child process: linking it into libminizinc would bring in process-global solver state and `exit()` on root failure. Its CMake does not work as a subproject, so it builds with `ExternalProject`.
-
-- Initial project structure
-
-- Core module with example functions
-
-- Test suite with pytest
-
-- Build system using scikit-build-core

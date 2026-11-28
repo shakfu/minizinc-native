@@ -37,10 +37,16 @@ set_property(DIRECTORY ${gecode_SOURCE_DIR} PROPERTY EXCLUDE_FROM_ALL TRUE)
 export(EXPORT GecodeTargets NAMESPACE Gecode::
        FILE ${CMAKE_CURRENT_BINARY_DIR}/GecodeTargets.cmake)
 
-# Paths are relative to share/minizinc/solvers, where MiniZinc finds the file.
+# Wheel layout. MiniZinc resolves .msc paths against the .msc file's directory.
+set(PKG_BIN_DIR minizinc_native/bin)
+set(PKG_SHARE_DIR minizinc_native/share/minizinc)
+set(PKG_SOLVER_DIR ${PKG_SHARE_DIR}/solvers)
+cmake_path(RELATIVE_PATH PKG_BIN_DIR BASE_DIRECTORY ${PKG_SOLVER_DIR}
+           OUTPUT_VARIABLE BIN_FROM_SOLVERDIR)
+
 set(GECODE_VERSION ${MZN_GECODE_VERSION})
 set(GECODE_MSC_MZNLIB_FROM_SOLVERDIR "../gecode")
-set(GECODE_MSC_EXECUTABLE_FROM_SOLVERDIR "../../../bin/fzn-gecode${CMAKE_EXECUTABLE_SUFFIX}")
+set(GECODE_MSC_EXECUTABLE_FROM_SOLVERDIR "${BIN_FROM_SOLVERDIR}/fzn-gecode${CMAKE_EXECUTABLE_SUFFIX}")
 set(GECODE_MSC_STD_FLAGS [["-a", "-f", "-n", "-p", "-r", "-s", "-t"]])
 configure_file(${gecode_SOURCE_DIR}/tools/flatzinc/gecode.msc.in
                ${CMAKE_CURRENT_BINARY_DIR}/gecode.msc @ONLY)
@@ -105,12 +111,11 @@ if(CMAKE_STRIP AND NOT WIN32)
         COMMAND ${CMAKE_STRIP} ${CHUFFED_EXE} DEPENDEES build)
 endif()
 
-# Paths are relative to share/minizinc/solvers, where MiniZinc finds the file.
 string(REPLACE "." ";" chuffed_version_parts ${MZN_CHUFFED_VERSION})
 list(GET chuffed_version_parts 0 chuffed_VERSION_MAJOR)
 list(GET chuffed_version_parts 1 chuffed_VERSION_MINOR)
 list(GET chuffed_version_parts 2 chuffed_VERSION_PATCH)
-set(REL_INSTALL_BINARY "../../../bin/fzn-chuffed${CMAKE_EXECUTABLE_SUFFIX}")
+set(REL_INSTALL_BINARY "${BIN_FROM_SOLVERDIR}/fzn-chuffed${CMAKE_EXECUTABLE_SUFFIX}")
 configure_file(${chuffed_SOURCE_DIR}/chuffed.msc.in ${CMAKE_CURRENT_BINARY_DIR}/chuffed.msc)
 
 # --- extension ---------------------------------------------------------------
@@ -135,15 +140,15 @@ add_dependencies(_core fzn-gecode chuffed_build)  # EXCLUDE_FROM_ALL would skip 
 # Only the "python" component is installed (see pyproject.toml), which skips
 # libminizinc's own install rules.
 install(TARGETS _core DESTINATION minizinc_native COMPONENT python)
-install(DIRECTORY ${MZN_DIR}/share/minizinc
-        DESTINATION minizinc_native/share COMPONENT python)
-install(TARGETS fzn-gecode RUNTIME DESTINATION minizinc_native/bin COMPONENT python)
+install(DIRECTORY ${MZN_DIR}/share/minizinc/
+        DESTINATION ${PKG_SHARE_DIR} COMPONENT python)
+install(TARGETS fzn-gecode RUNTIME DESTINATION ${PKG_BIN_DIR} COMPONENT python)
 install(DIRECTORY ${gecode_SOURCE_DIR}/gecode/flatzinc/mznlib/
-        DESTINATION minizinc_native/share/minizinc/gecode COMPONENT python)
+        DESTINATION ${PKG_SHARE_DIR}/gecode COMPONENT python)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/gecode.msc
-        DESTINATION minizinc_native/share/minizinc/solvers COMPONENT python)
-install(PROGRAMS ${CHUFFED_EXE} DESTINATION minizinc_native/bin COMPONENT python)
+        DESTINATION ${PKG_SOLVER_DIR} COMPONENT python)
+install(PROGRAMS ${CHUFFED_EXE} DESTINATION ${PKG_BIN_DIR} COMPONENT python)
 install(DIRECTORY ${chuffed_SOURCE_DIR}/chuffed/flatzinc/mznlib/
-        DESTINATION minizinc_native/share/minizinc/chuffed COMPONENT python)
+        DESTINATION ${PKG_SHARE_DIR}/chuffed COMPONENT python)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/chuffed.msc
-        DESTINATION minizinc_native/share/minizinc/solvers COMPONENT python)
+        DESTINATION ${PKG_SOLVER_DIR} COMPONENT python)

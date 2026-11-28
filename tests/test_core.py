@@ -220,11 +220,15 @@ def test_bundled_solver_is_selected(solver_id: str) -> None:
     info = configs[0]["extraInfo"]
     name = BUNDLED[solver_id]
     assert Path(info["configFile"]) == minizinc.STDLIB_DIR / "solvers" / f"{name}.msc"
+    assert "executable" in info, f"{name}.msc executable did not resolve"
     exe = Path(info["executable"])
     assert exe.parent == minizinc.STDLIB_DIR.parent.parent / "bin"
     assert exe.stem == f"fzn-{name}"
     assert os.access(exe, os.X_OK)
-    assert Path(info["mznlib"]) == minizinc.STDLIB_DIR / name
+    # mznlib is resolved lexically, so MiniZinc accepts a missing directory.
+    mznlib = Path(info["mznlib"])
+    assert mznlib == minizinc.STDLIB_DIR / name
+    assert mznlib.is_dir()
 
 
 @pytest.mark.parametrize("solver", ["gecode", "chuffed"])
