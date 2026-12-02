@@ -74,7 +74,7 @@ class InProcessDriver(Driver):
             raise parse_error(output.stderr)
         return output
 
-    async def _create_process(  # type: ignore[override]
+    async def _create_process(  # type: ignore[override]  # ty: ignore[incompatible-method-override]
         self, args: list[Any], solver: str | None = None
     ) -> _InProcessProcess:
         return _InProcessProcess(self._command(args, solver))

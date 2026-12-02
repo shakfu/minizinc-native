@@ -483,6 +483,11 @@ NB_MODULE(_core, m) {
     m.def("run", &run, nb::arg("args"), nb::arg("model") = "",
           nb::arg("on_stdout") = nb::none(), nb::arg("on_stderr") = nb::none(),
           nb::arg("cancel").none() = nb::none(),
+          // The generated stub would otherwise say bare `Callable` and `tuple`.
+          nb::sig("def run(args: collections.abc.Sequence[str], model: str = '', "
+                  "on_stdout: collections.abc.Callable[[str], object] | None = None, "
+                  "on_stderr: collections.abc.Callable[[str], object] | None = None, "
+                  "cancel: CancelToken | None = None) -> tuple[int, str, str]"),
           "Run the MiniZinc driver in-process with command-line `args`.\n\n"
           "`model` is model source text, used in place of a model file.\n"
           "Each output line goes to `on_stdout` / `on_stderr` if given;\n"

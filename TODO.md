@@ -18,7 +18,7 @@
 
 - [ ] Upstream: `OverflowHandler::setEnv` dereferences null state unless `install()` ran. `_core.cpp` calls `install()` then restores the SIGSEGV handler; a null check upstream would remove that.
 
-- [ ] Generate `_core.pyi` with `nanobind_add_stub` and drop the mypy override.
+- [ ] Upstream: `Instance.flat()` always yields empty statistics. The driver passes `--json-stream`, so statistics arrive as JSON objects, but `flat()` matches the text form `%%%mzn-stat: k=v`. minizinc-python with an external `minizinc` gives `{}` too. Report upstream, or patch `instance.py` (which is byte-identical to upstream now).
 
 - [ ] Track minizinc-python releases; sync steps in `docs/dev/minizinc-python.md`.
 

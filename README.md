@@ -25,6 +25,8 @@ The package is imported as `pyminizinc`, so it can be installed next to minizinc
 
 See the [minizinc-python documentation](https://python.minizinc.dev/) for `Model`, `Instance`, `Solver`, `solve_async`, `solutions`, `analyse`, `flat` and the rest.
 
+`examples/` has 26 runnable scripts, one per feature, using models from the MiniZinc Handbook. Its README has the index.
+
 ## Compatibility
 
 minizinc-python's own test suite runs against this package (`tests/compat`). Only the test that needs COIN-BC is skipped. `default_driver` is an `InProcessDriver`. `Driver.find()` and `Driver(path)` still drive an external `minizinc` executable.
@@ -55,6 +57,22 @@ Other solvers are found the same way the `minizinc` executable finds them:
 
 - **MIP libraries** (HiGHS, CPLEX, Gurobi, SCIP, Xpress) are loaded with `dlopen` at first use. If the library is not on the loader path, pass it as `solve(**{"--highs-dll": path})`. These run inside the process and cannot be interrupted.
 
+## Performance
+
+The 25 scripts in `examples/` that run under both packages take 21.5 s with pyminizinc and 29.3 s with minizinc-python 0.10 and the `minizinc` executable, a ratio of 1.36. Per script, the ratio ranges from 0.96 to 1.54. Importing takes 82 ms and 135 ms.
+
+The gain comes from not starting a `minizinc` process for each compile or solve. That saves about 40-65 ms per call, so it shrinks as solver time grows. Caveats:
+
+- One Apple Silicon Mac, MiniZinc 2.11.0. Linux and Windows were not measured.
+
+- Gecode differs: bundled 6.6.0 against Homebrew's 6.6.1. Chuffed is the same binary on both sides.
+
+- Concurrent solves are the exception. `14_concurrency.py` is 4% slower, because pyminizinc runs one solve at a time per process.
+
+- In a long solve, the saving is a negligible share of the total.
+
+Run `make bench-examples` to reproduce; it needs `minizinc` and `uv`. Full table and method: `docs/dev/bench-examples.md`.
+
 ## Development
 
 ```bash
@@ -68,6 +86,8 @@ Design notes are in `docs/dev/`:
 - `minizinc-python.md`: upstream provenance, the in-process driver, syncing.
 
 - `libminizinc-patches.md`: local libminizinc changes.
+
+- `bench-examples.md`: example timings against minizinc-python.
 
 ## License
 

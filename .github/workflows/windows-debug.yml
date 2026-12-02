@@ -138,7 +138,7 @@ jobs:
       - name: Test suite
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          uv pip install pytest
+          uv pip install pytest numpy lark
           "$PY" -m pytest tests -ra
 
       - uses: actions/upload-artifact@v7

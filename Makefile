@@ -6,7 +6,8 @@
 
 .PHONY: all sync build rebuild test lint lint-check format format-check \
         typecheck qa clean distclean wheel sdist dist check publish-test \
-        publish upgrade coverage coverage-html docs release help
+        publish upgrade coverage coverage-html docs release help \
+        bench-examples stubs ty
 
 # Default target
 all: build
@@ -28,26 +29,30 @@ test:
 
 # Lint with ruff (applies fixes)
 lint:
-	@uv run ruff check --fix src/ tests/
+	@uv run ruff check --fix src/ tests/ examples/ scripts/
 
 # Lint with ruff (check only, no fixes)
 lint-check:
-	@uv run ruff check src/ tests/
+	@uv run ruff check src/ tests/ examples/ scripts/
 
 # Format with ruff
 format:
-	@uv run ruff format src/ tests/
+	@uv run ruff format src/ tests/ examples/ scripts/
 
 # Check formatting without modifying files
 format-check:
-	@uv run ruff format --check src/ tests/
+	@uv run ruff format --check src/ tests/ examples/ scripts/
 
 # Type check with mypy
 typecheck:
-	@uv run mypy src/pyminizinc
+	@uv run mypy src/pyminizinc tests/ scripts/
 
-# Run a full quality assurance check (non-mutating; mirrors CI)
-qa: lint-check format-check typecheck test
+# Type check with ty (fetched on demand by uvx)
+ty:
+	@uvx ty@1.0.0 check src/ tests/ scripts/
+
+# Run a full quality assurance check (non-mutating; CI plus ty)
+qa: lint-check format-check typecheck ty test
 
 # Build wheel
 wheel:
@@ -80,6 +85,14 @@ upgrade:
 # Run tests with coverage
 coverage:
 	@uv run pytest tests/ -v --cov=src/pyminizinc --cov-report=term-missing
+
+# Regenerate the _core type stub after changing the bindings (needs `make build`)
+stubs:
+	@uv run python -m nanobind.stubgen -q -m pyminizinc._core -o src/pyminizinc/_core.pyi
+
+# Time examples/ under pyminizinc and minizinc-python (needs minizinc, uv)
+bench-examples:
+	@uv run python scripts/bench_examples.py
 
 # Generate HTML coverage report
 coverage-html:
@@ -129,7 +142,8 @@ help:
 	@echo "  format       - Format with ruff"
 	@echo "  format-check - Check formatting without modifying files"
 	@echo "  typecheck    - Type check with mypy"
-	@echo "  qa           - Run full quality assurance (non-mutating: lint-check, format-check, typecheck, test)"
+	@echo "  ty           - Type check with ty"
+	@echo "  qa           - Run full quality assurance (non-mutating: lint-check, format-check, typecheck, ty, test)"
 	@echo "  wheel        - Build wheel distribution"
 	@echo "  sdist        - Build source distribution"
 	@echo "  dist         - Build both wheel and sdist"
@@ -139,6 +153,8 @@ help:
 	@echo "  upgrade      - Upgrade all dependencies"
 	@echo "  coverage     - Run tests with coverage"
 	@echo "  coverage-html - Generate HTML coverage report"
+	@echo "  stubs        - Regenerate src/pyminizinc/_core.pyi"
+	@echo "  bench-examples - Time examples under pyminizinc vs minizinc-python"
 	@echo "  docs         - Build documentation with Sphinx"
 	@echo "  release      - Bump version, tag, and prepare release"
 	@echo "  clean        - Remove build artifacts"
